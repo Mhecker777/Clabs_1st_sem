@@ -1,0 +1,6 @@
+*.o
+main
+lab3
+*.pdf
+.vscode/
+.DS_Store
