@@ -4,3 +4,5 @@ lab3
 *.pdf
 .vscode/
 .DS_Store
+bench
+result.txt
