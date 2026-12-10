@@ -2,6 +2,22 @@
 #include <stdlib.h>
 #include <string.h>
 #include <locale.h>
+#include "deque.h"
+#include "sort.h"
+#include "file_io.h"
+
+static void print_deque(const char *label, const Deque *dq) {
+    printf("%s", label);
+    Node *cur = dq->head;
+    while (cur != NULL) {
+        printf("%d", cur->value);
+        if (cur->next != NULL) {
+            printf(" ");
+        }
+        cur = cur->next;
+    }
+    printf("\n");
+}
 
 static int ask_repeat(void) {
     char buf[32];
@@ -25,7 +41,23 @@ int main(int argc, char *argv[]) {
 
     if (argc > 1) {
         if (argc == 3 && strcmp(argv[1], "--file") == 0) {
-            printf("Режим чтения из файла: %s (будет реализован на Этапе 3)\n", argv[2]);
+            Deque orig;
+            Deque sorted;
+            deque_init(&orig);
+            deque_init(&sorted);
+
+            if (!file_load_deques(argv[2], &orig, &sorted)) {
+                fprintf(stderr, "Ошибка: не удалось прочитать ряды из файла '%s'.\n", argv[2]);
+                deque_free(&orig);
+                deque_free(&sorted);
+                return 1;
+            }
+
+            print_deque("Предыдущий введенный ряд: ", &orig);
+            print_deque("Отсортированный ряд: ", &sorted);
+
+            deque_free(&orig);
+            deque_free(&sorted);
             return 0;
         }
         fprintf(stderr, "Использование:\n");
@@ -34,9 +66,47 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    char input[4096];
+    const char *filename = "result.txt";
+
     do {
         printf("\n--- Интерактивный режим (Вариант 3: Дек) ---\n");
-        printf("Каркас программы запущен.\n");
+        printf("Введите целые числа через пробел: ");
+
+        if (fgets(input, sizeof(input), stdin) == NULL) {
+            printf("Ошибка чтения ввода.\n");
+            break;
+        }
+
+        Deque dq;
+        deque_init(&dq);
+
+        if (!deque_fill_from_string(&dq, input)) {
+            printf("Некорректный ввод! Введите хотя бы одно целое число через пробел.\n");
+            deque_free(&dq);
+            continue;
+        }
+
+        print_deque("Исходный ряд: ", &dq);
+
+        if (!file_write_deque(filename, &dq, "w")) {
+            fprintf(stderr, "Ошибка записи исходного ряда в файл '%s'.\n", filename);
+            deque_free(&dq);
+            continue;
+        }
+
+        deque_bubble_sort(&dq);
+
+        if (!file_write_deque(filename, &dq, "a")) {
+            fprintf(stderr, "Ошибка записи отсортированного ряда в файл '%s'.\n", filename);
+            deque_free(&dq);
+            continue;
+        }
+
+        print_deque("Отсортированный ряд (Пузырек): ", &dq);
+        printf("Результаты сохранены в файл '%s'.\n", filename);
+
+        deque_free(&dq);
     } while (ask_repeat());
 
     printf("Работа программы завершена.\n");
