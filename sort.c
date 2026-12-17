@@ -11,22 +11,36 @@ void deque_bubble_sort(Deque *dq) {
         return;
     }
 
-    int swapped;
-    Node *end = NULL;
+    size_t n = dq->size;
+    for (size_t i = 0; i < n - 1; i++) {
+        int swapped = 0;
+        int cur;
+        deque_pop_front(dq, &cur);
 
-    do {
-        swapped = 0;
-        Node *cur = dq->head;
+        for (size_t j = 0; j < n - 1 - i; j++) {
+            int next;
+            deque_pop_front(dq, &next);
 
-        while (cur->next != end) {
-            if (cur->value > cur->next->value) {
-                swap_ints(&cur->value, &cur->next->value);
+            if (cur > next) {
+                deque_push_back(dq, next);
                 swapped = 1;
+            } else {
+                deque_push_back(dq, cur);
+                cur = next;
             }
-            cur = cur->next;
         }
-        end = cur;
-    } while (swapped);
+        deque_push_back(dq, cur);
+
+        for (size_t k = 0; k < i; k++) {
+            int val;
+            deque_pop_front(dq, &val);
+            deque_push_back(dq, val);
+        }
+
+        if (!swapped) {
+            break;
+        }
+    }
 }
 
 static void sift_down(int *arr, size_t n, size_t i) {
