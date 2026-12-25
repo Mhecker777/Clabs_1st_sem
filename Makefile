@@ -23,3 +23,5 @@ file_io.o: file_io.c file_io.h deque.h
 
 clean:
 	rm -f *.o lab3 bench
+run:
+	./lab3

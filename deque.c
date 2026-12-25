@@ -32,15 +32,21 @@ void deque_free(Deque *dq) {
     dq->size = 0;
 }
 
-int deque_push_front(Deque *dq, int value) {
-    if (!dq) {
-        return 0;
-    }
+Node *deque_create_node(int value) {
     Node *node = malloc(sizeof(Node));
     if (!node) {
-        return 0;
+        return NULL;
     }
     node->value = value;
+    node->prev = NULL;
+    node->next = NULL;
+    return node;
+}
+
+int deque_push_front(Deque *dq, Node *node) {
+    if (!dq || !node) {
+        return 0;
+    }
     node->prev = NULL;
     node->next = dq->head;
 
@@ -54,15 +60,10 @@ int deque_push_front(Deque *dq, int value) {
     return 1;
 }
 
-int deque_push_back(Deque *dq, int value) {
-    if (!dq) {
+int deque_push_back(Deque *dq, Node *node) {
+    if (!dq || !node) {
         return 0;
     }
-    Node *node = malloc(sizeof(Node));
-    if (!node) {
-        return 0;
-    }
-    node->value = value;
     node->next = NULL;
     node->prev = dq->tail;
 
@@ -76,42 +77,38 @@ int deque_push_back(Deque *dq, int value) {
     return 1;
 }
 
-int deque_pop_front(Deque *dq, int *out_value) {
+Node *deque_pop_front(Deque *dq) {
     if (deque_is_empty(dq)) {
-        return 0;
+        return NULL;
     }
     Node *node = dq->head;
-    if (out_value != NULL) {
-        *out_value = node->value;
-    }
     dq->head = node->next;
     if (dq->head != NULL) {
         dq->head->prev = NULL;
     } else {
         dq->tail = NULL;
     }
-    free(node);
+    node->prev = NULL;
+    node->next = NULL;
     dq->size--;
-    return 1;
+    return node;
 }
 
-int deque_pop_back(Deque *dq, int *out_value) {
+Node *deque_pop_back(Deque *dq) {
     if (deque_is_empty(dq)) {
-        return 0;
+        return NULL;
     }
     Node *node = dq->tail;
-    if (out_value != NULL) {
-        *out_value = node->value;
-    }
     dq->tail = node->prev;
     if (dq->tail != NULL) {
         dq->tail->next = NULL;
     } else {
         dq->head = NULL;
     }
-    free(node);
+    node->prev = NULL;
+    node->next = NULL;
     dq->size--;
-    return 1;
+    return node;
 }
 
 int deque_fill_from_string(Deque *dq, const char *str) {
@@ -141,7 +138,9 @@ int deque_fill_from_string(Deque *dq, const char *str) {
             return 0;
         }
 
-        if (!deque_push_back(dq, (int)val)) {
+        Node *node = deque_create_node((int)val);
+        if (!node || !deque_push_back(dq, node)) {
+            free(node);
             deque_free(dq);
             return 0;
         }

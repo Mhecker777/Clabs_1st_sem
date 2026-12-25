@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 #include "deque.h"
 #include "sort.h"
@@ -52,6 +53,7 @@ int main(void) {
         "tests/data_20000.txt"
     };
     size_t num_files = sizeof(files) / sizeof(files[0]);
+    const int runs = 5;
 
     printf("n,bubble_ms,heap_ms\n");
 
@@ -63,30 +65,47 @@ int main(void) {
             return 1;
         }
 
-        Deque dq;
-        deque_init(&dq);
-        for (size_t i = 0; i < n; i++) {
-            if (!deque_push_back(&dq, arr[i])) {
-                fprintf(stderr, "Ошибка памяти\n");
-                deque_free(&dq);
-                free(arr);
-                return 1;
-            }
+        int *work_arr = malloc(n * sizeof(int));
+        if (!work_arr) {
+            fprintf(stderr, "Ошибка памяти\n");
+            free(arr);
+            return 1;
         }
 
-        clock_t start = clock();
-        deque_bubble_sort(&dq);
-        clock_t end = clock();
-        double bubble_ms = (double)(end - start) * 1000.0 / CLOCKS_PER_SEC;
+        double total_bubble_ms = 0.0;
+        double total_heap_ms = 0.0;
 
-        start = clock();
-        heap_sort(arr, n);
-        end = clock();
-        double heap_ms = (double)(end - start) * 1000.0 / CLOCKS_PER_SEC;
+        for (int r = 0; r < runs; r++) {
+            Deque dq;
+            deque_init(&dq);
+            for (size_t i = 0; i < n; i++) {
+                Node *node = deque_create_node(arr[i]);
+                if (!node || !deque_push_back(&dq, node)) {
+                    fprintf(stderr, "Ошибка памяти\n");
+                    free(node);
+                    deque_free(&dq);
+                    free(work_arr);
+                    free(arr);
+                    return 1;
+                }
+            }
 
-        printf("%zu,%.3f,%.3f\n", n, bubble_ms, heap_ms);
+            clock_t start = clock();
+            deque_bubble_sort(&dq);
+            clock_t end = clock();
+            total_bubble_ms += (double)(end - start) * 1000.0 / CLOCKS_PER_SEC;
+            deque_free(&dq);
 
-        deque_free(&dq);
+            memcpy(work_arr, arr, n * sizeof(int));
+            start = clock();
+            heap_sort(work_arr, n);
+            end = clock();
+            total_heap_ms += (double)(end - start) * 1000.0 / CLOCKS_PER_SEC;
+        }
+
+        printf("%zu,%.3f,%.3f\n", n, total_bubble_ms / runs, total_heap_ms / runs);
+
+        free(work_arr);
         free(arr);
     }
 

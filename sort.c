@@ -14,14 +14,12 @@ void deque_bubble_sort(Deque *dq) {
     size_t n = dq->size;
     for (size_t i = 0; i < n - 1; i++) {
         int swapped = 0;
-        int cur;
-        deque_pop_front(dq, &cur);
+        Node *cur = deque_pop_front(dq);
 
         for (size_t j = 0; j < n - 1 - i; j++) {
-            int next;
-            deque_pop_front(dq, &next);
+            Node *next = deque_pop_front(dq);
 
-            if (cur > next) {
+            if (cur->value > next->value) {
                 deque_push_back(dq, next);
                 swapped = 1;
             } else {
@@ -32,8 +30,7 @@ void deque_bubble_sort(Deque *dq) {
         deque_push_back(dq, cur);
 
         for (size_t k = 0; k < i; k++) {
-            int val;
-            deque_pop_front(dq, &val);
+            Node *val = deque_pop_front(dq);
             deque_push_back(dq, val);
         }
 
